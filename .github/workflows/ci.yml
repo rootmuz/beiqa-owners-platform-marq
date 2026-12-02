@@ -1,0 +1,40 @@
+# Integración continua: corre las pruebas en cada PR y push a main.
+name: CI
+
+# Disparadores: PR hacia main y push directo a main.
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Mínimo privilegio: el workflow solo necesita leer el repositorio.
+permissions:
+  contents: read
+
+# Una corrida por rama; cancela las corridas viejas del mismo PR.
+concurrency:
+  group: ci-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    # Límite de tiempo para evitar corridas colgadas.
+    timeout-minutes: 5
+    steps:
+      # Descarga el código del repositorio.
+      - uses: actions/checkout@v6
+
+      # Instala Node 22 con caché de npm.
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      # Instala dependencias exactas según package-lock.json.
+      - run: npm ci
+
+      # Corre las pruebas con Vitest.
+      - run: npm test
