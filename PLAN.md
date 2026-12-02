@@ -8,7 +8,7 @@
 - [x] Flujos clave
 
 ## 3. Construcción
-- [ ] Instrucciones para agentes de IA (AGENTS.md)
+- [x] Instrucciones para agentes de IA (AGENTS.md)
 - [ ] Reglas de coincidencia (matching rules) en JavaScript
 - [ ] Pruebas de las reglas con casos difíciles (Vitest)
 - [ ] Integración continua (CI): workflow que corre las pruebas en cada PR
