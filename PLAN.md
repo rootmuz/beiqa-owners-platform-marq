@@ -5,7 +5,7 @@
 
 ## 2. Documento técnico (Design document)
 - [x] Arquitectura y stack
-- [ ] Flujos clave
+- [x] Flujos clave
 
 ## 3. Construcción
 - [ ] Instrucciones para agentes de IA (AGENTS.md)
