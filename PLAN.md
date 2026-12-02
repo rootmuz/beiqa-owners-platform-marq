@@ -1,0 +1,22 @@
+# Plan de trabajo (Work plan)
+
+## 1. Base del repo
+- [ ] README, PLAN.md, DECISIONS.md y .gitignore
+
+## 2. Documento técnico (Design document)
+- [ ] Arquitectura y stack
+- [ ] Flujos clave
+
+## 3. Construcción
+- [ ] Instrucciones para agentes de IA (AGENTS.md)
+- [ ] Reglas de coincidencia (matching rules) en JavaScript
+- [ ] Pruebas de las reglas con casos difíciles (Vitest)
+- [ ] Integración continua (CI): workflow que corre las pruebas en cada PR
+- [ ] Plantilla de PR, CODEOWNERS y protección de main
+- [ ] Prototipo HTML: alta de inmueble, aviso de posible duplicado y vista del revisor
+- [ ] Pull request (PR) con descripción de equipo real
+
+## 4. Entrega
+- [ ] Documento técnico en PDF con diagramas (A a F)
+- [ ] Uso de IA: herramientas, para qué y qué decidí o corregí
+- [ ] Revisión final y envío
