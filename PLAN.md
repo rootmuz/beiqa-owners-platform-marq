@@ -17,6 +17,7 @@
 - [x] Integración continua (CI): workflow que corre las pruebas en cada PR
 - [x] Plantilla de PR, CODEOWNERS y protección de main
 - [x] Prototipo HTML: alta de inmueble, aviso de posible duplicado y vista del revisor
+- [x] Prototipo: inicio owner/asesor y autoridad por inmueble
 - [x] Pull request (PR) con descripción de equipo real
 
 ## 4. Entrega

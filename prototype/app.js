@@ -19,6 +19,20 @@ const TYPE_LABELS = {
   house: 'Casa',
 };
 
+// Relación de quien registra con el inmueble: no suma puntos, informa la autoridad (D-002, D-007).
+const RELATIONSHIP_LABELS = {
+  direct_owner: 'Propietario directo',
+  manager: 'Administradora o FIBRA',
+  broker: 'Broker con mandato',
+};
+
+const DOCUMENT_PLACEHOLDERS = {
+  direct_owner: 'Escritura o boleta predial',
+  manager: 'Contrato de administración',
+  broker: 'Carta de mandato y su vigencia',
+};
+
+// Términos internos: solo se muestran en la app del asesor.
 const DECISION_LABELS = {
   [DECISIONS.PROBABLE_DUPLICATE]: 'Duplicado probable',
   [DECISIONS.REVIEW]: 'Revisión',
@@ -38,9 +52,11 @@ const SIGNAL_LABELS = {
 
 const STATUS_LABELS = {
   pending: 'Pendiente',
-  'confirmed-duplicate': 'Marcado como duplicado',
+  linked: 'Vinculado al existente',
   'confirmed-distinct': 'Marcado como distinto',
 };
+
+const relationshipLabel = (value) => RELATIONSHIP_LABELS[value] ?? 'Sin dato';
 
 // ---------- Evaluación de un caso ----------
 
@@ -80,9 +96,10 @@ function evaluateCandidate(candidate) {
 // ---------- Estado en memoria (sin localStorage) ----------
 
 const state = {
+  role: null, // 'owner' | 'advisor' | null (inicio)
   pendingCase: null, // caso esperando respuesta del owner
   lastResult: null, // mensaje final mostrado al owner
-  queue: [], // casos enviados al revisor
+  queue: [], // casos enviados al asesor; se conserva al cambiar de rol
   nextId: 1,
 };
 
@@ -95,7 +112,8 @@ function el(tag, attrs = {}, children = []) {
     if (key === 'class') node.className = value;
     else if (key === 'text') node.textContent = value;
     else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
-    else node.setAttribute(key, value);
+    else if (value === true) node.setAttribute(key, '');
+    else if (value !== false && value != null) node.setAttribute(key, value);
   }
   for (const child of [].concat(children)) {
     if (child == null) continue;
@@ -129,23 +147,32 @@ function propertyIcon() {
   return svg;
 }
 
-// ---------- Pestañas ----------
+// ---------- Inicio de sesión simulado ----------
 
-const TABS = ['register', 'notice', 'review'];
+const VIEWS = { null: 'view-login', owner: 'view-owner', advisor: 'view-advisor' };
 
-function showView(name) {
-  for (const tab of TABS) {
-    const selected = tab === name;
-    document.getElementById(`tab-${tab}`).setAttribute('aria-selected', String(selected));
-    document.getElementById(`view-${tab}`).hidden = !selected;
+function setRole(role) {
+  state.role = role;
+  for (const [key, id] of Object.entries(VIEWS)) {
+    document.getElementById(id).hidden = key !== String(role);
   }
+  if (role === 'owner') showOwnerForm({ reset: true });
+  if (role === 'advisor') renderQueue();
+  window.scrollTo(0, 0);
 }
 
-for (const tab of TABS) {
-  document.getElementById(`tab-${tab}`).addEventListener('click', () => showView(tab));
+document.getElementById('login-owner').addEventListener('click', () => setRole('owner'));
+document.getElementById('login-advisor').addEventListener('click', () => setRole('advisor'));
+for (const button of document.querySelectorAll('[data-logout]')) {
+  // Cerrar sesión: el caso sin responder se descarta; la cola del asesor se conserva.
+  button.addEventListener('click', () => {
+    state.pendingCase = null;
+    state.lastResult = null;
+    setRole(null);
+  });
 }
 
-// ---------- Vista 1: alta ----------
+// ---------- Vista owner: alta ----------
 
 const form = document.getElementById('register-form');
 
@@ -157,6 +184,8 @@ const numberValue = (name) => {
 
 function readForm() {
   return {
+    registeredBy: textValue('registeredBy'),
+    authorityDocument: textValue('authorityDocument'),
     type: textValue('type'),
     address: textValue('address'),
     neighborhood: textValue('neighborhood'),
@@ -171,57 +200,130 @@ function readForm() {
   };
 }
 
+// El placeholder del documento depende de la relación elegida.
+function updateDocumentPlaceholder() {
+  form.elements.authorityDocument.placeholder =
+    DOCUMENT_PLACEHOLDERS[form.elements.registeredBy.value] ?? 'Primero elige tu relación con el inmueble';
+}
+form.elements.registeredBy.addEventListener('change', updateDocumentPlaceholder);
+
 function fillForm(property) {
+  clearErrors();
   const values = { ...property, ...property.owner };
   for (const name of Object.keys(values)) {
     const field = form.elements[name];
     if (field && !(field instanceof RadioNodeList)) field.value = values[name] ?? '';
   }
+  updateDocumentPlaceholder();
 }
 
-const examples = document.getElementById('examples');
+// ---------- Validación en línea ----------
+
+const REQUIRED_FIELDS = {
+  address: 'Escribe la dirección del inmueble.',
+  registeredBy: 'Elige tu relación con este inmueble.',
+  authorityDocument: 'Indica el documento que acredita tu relación.',
+};
+
+function setFieldError(name, message) {
+  const field = form.elements[name];
+  const error = document.getElementById(`error-${name}`);
+  field.setAttribute('aria-invalid', String(Boolean(message)));
+  error.textContent = message ?? '';
+  error.hidden = !message;
+}
+
+function clearErrors() {
+  for (const name of Object.keys(REQUIRED_FIELDS)) setFieldError(name, null);
+}
+
+// Devuelve true si todo está completo; si no, marca cada campo vacío y enfoca el primero.
+function validate(candidate) {
+  const missing = Object.keys(REQUIRED_FIELDS).filter((name) => !candidate[name]);
+  for (const name of Object.keys(REQUIRED_FIELDS)) {
+    setFieldError(name, missing.includes(name) ? REQUIRED_FIELDS[name] : null);
+  }
+  if (missing.length > 0) form.elements[missing[0]].focus();
+  return missing.length === 0;
+}
+
+// Al corregir un campo, su error desaparece.
+for (const name of Object.keys(REQUIRED_FIELDS)) {
+  const field = form.elements[name];
+  const clearIfFilled = () => {
+    if (field.value.trim()) setFieldError(name, null);
+  };
+  field.addEventListener('input', clearIfFilled);
+  field.addEventListener('change', clearIfFilled);
+}
+
+form.addEventListener('reset', () => {
+  clearErrors();
+  // El reset cambia los valores después del evento; se actualiza el placeholder al terminar.
+  setTimeout(updateDocumentPlaceholder);
+});
+
+// ---------- Barra de demo ----------
+
+const demoBar = document.getElementById('demo-examples');
 for (const example of EXAMPLES) {
-  examples.append(
+  demoBar.append(
     el('button', {
       type: 'button',
       class: 'btn small',
       'data-example': example.key,
       text: example.label,
-      onclick: () => fillForm(example.property),
+      onclick: () => {
+        showOwnerForm();
+        fillForm(example.property);
+      },
     }),
   );
+}
+
+// ---------- Vista owner: flujo alta → aviso ----------
+
+function showOwnerForm({ reset = false } = {}) {
+  if (reset) {
+    form.reset();
+    clearErrors();
+    updateDocumentPlaceholder();
+  }
+  document.getElementById('owner-form-step').hidden = false;
+  document.getElementById('owner-notice-step').hidden = true;
+}
+
+function showOwnerNotice() {
+  document.getElementById('owner-form-step').hidden = true;
+  document.getElementById('owner-notice-step').hidden = false;
+  renderNotice();
+  window.scrollTo(0, 0);
 }
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   const candidate = readForm();
-  if (!candidate.address) {
-    form.elements.address.focus();
-    return;
-  }
+  if (!validate(candidate)) return;
+
   const evaluation = evaluateCandidate(candidate);
   const newCase = { id: state.nextId++, candidate, ...evaluation, ownerAnswer: null, status: 'pending' };
 
   if (evaluation.flagged.length > 0) {
-    // Hay coincidencias: el owner debe responder antes de enviar el caso.
+    // Hay coincidencias: el owner responde antes de enviar el caso.
     state.pendingCase = newCase;
     state.lastResult = null;
   } else {
-    // Sin coincidencias: se confirma el alta como nuevo y el caso va a la cola.
+    // Sin coincidencias: se confirma el alta y el caso va a la cola del asesor.
     newCase.ownerAnswer = { kind: 'none' };
     submitCase(newCase);
     state.lastResult = { kind: 'created' };
   }
-  renderNotice();
-  showView('notice');
+  showOwnerNotice();
 });
-
-// ---------- Vista 2: aviso al owner ----------
 
 function submitCase(newCase) {
   state.queue.unshift(newCase);
   state.pendingCase = null;
-  renderQueue();
 }
 
 function answer(kind, propertyId) {
@@ -233,12 +335,17 @@ function answer(kind, propertyId) {
   renderNotice();
 }
 
+// El owner nunca ve términos internos (decisión, score ni nombres de reglas).
 function renderNotice() {
+  const title = document.getElementById('notice-title');
+  const lead = document.getElementById('notice-lead');
   const body = document.getElementById('notice-body');
   body.replaceChildren();
 
   if (state.pendingCase) {
     const { flagged } = state.pendingCase;
+    title.textContent = '¿Es este tu inmueble?';
+    lead.textContent = 'Te mostramos solo datos generales; nunca los datos de otro owner.';
     const card = el('div', { class: 'card notice warn' }, [
       el('h3', {
         text:
@@ -246,7 +353,7 @@ function renderNotice() {
             ? 'Encontramos un inmueble parecido ya registrado'
             : `Encontramos ${flagged.length} inmuebles parecidos ya registrados`,
       }),
-      el('p', { class: 'muted', text: 'Si alguno es tuyo, avísanos para no publicarlo dos veces.' }),
+      el('p', { class: 'muted', text: 'Si alguno es el que estás registrando, avísanos para no publicarlo dos veces.' }),
     ]);
     for (const match of flagged) {
       const p = match.property;
@@ -276,34 +383,44 @@ function renderNotice() {
     return;
   }
 
-  if (state.lastResult) {
-    const messages = {
-      created: ['Inmueble registrado como nuevo', 'No encontramos inmuebles parecidos. Tu alta quedó confirmada.'],
-      same: ['Gracias por confirmarlo', 'Un asesor revisará el caso y unirá la información con el inmueble existente.'],
-      different: ['Gracias, lo registramos', 'Un asesor revisará el caso para confirmar que es un inmueble distinto.'],
-    };
-    const [title, text] = messages[state.lastResult.kind];
-    body.append(
-      el('div', { class: 'card notice ok' }, [
-        el('h3', { text: title }),
-        el('p', { class: 'muted', text }),
-        el('div', { class: 'actions' }, [
-          el('button', { type: 'button', class: 'btn', text: 'Registrar otro inmueble', onclick: () => showView('register') }),
-        ]),
+  const messages = {
+    created: ['Inmueble registrado', 'Tu alta quedó registrada. Un asesor de BEIQA validará el documento que indicaste.'],
+    same: ['Gracias por confirmarlo', 'Un asesor de BEIQA revisará tu registro y el documento que indicaste.'],
+    different: ['Gracias, lo registramos', 'Un asesor de BEIQA revisará tu registro para confirmar que es otro inmueble.'],
+  };
+  const [heading, text] = messages[state.lastResult?.kind] ?? messages.created;
+  title.textContent = 'Alta enviada';
+  lead.textContent = '';
+  body.append(
+    el('div', { class: 'card notice ok' }, [
+      el('h3', { text: heading }),
+      el('p', { class: 'muted', text }),
+      el('div', { class: 'actions' }, [
+        el('button', {
+          type: 'button',
+          class: 'btn',
+          text: 'Registrar otro inmueble',
+          onclick: () => showOwnerForm({ reset: true }),
+        }),
       ]),
-    );
-    return;
-  }
-
-  body.append(el('div', { class: 'card empty', text: 'Primero registra un inmueble en la vista "Alta de inmueble".' }));
+    ]),
+  );
 }
 
-// ---------- Vista 3: revisor interno ----------
+// ---------- Vista asesor: cola de revisión ----------
 
 function describeOwnerAnswer(ownerAnswer) {
   if (ownerAnswer.kind === 'same') return `Dijo que es ${ownerAnswer.propertyId}`;
   if (ownerAnswer.kind === 'different') return 'Dijo que es otro inmueble';
   return 'Sin aviso: alta directa';
+}
+
+// "Nuevo: Broker con mandato · Existente: Administradora o FIBRA"
+function describeAuthority(item) {
+  const existing = [...new Set(item.comparisons.map((m) => relationshipLabel(m.property.registeredBy)))];
+  const parts = [`Nuevo: ${relationshipLabel(item.candidate.registeredBy)}`];
+  parts.push(`Existente: ${existing.length > 0 ? existing.join(', ') : 'sin coincidencias'}`);
+  return parts.join(' · ');
 }
 
 function reasonsTable(reasons) {
@@ -335,20 +452,21 @@ function setStatus(caseId, status) {
 
 function renderCase(item) {
   const c = item.candidate;
-  const comparisons =
-    item.comparisons.length > 0
-      ? item.comparisons.map((m) =>
-          el('div', { class: 'comparison' }, [
-            el('h4', {}, [
-              `${m.property.id} · ${TYPE_LABELS[m.property.type] ?? m.property.type} · ${m.property.address}`,
-              m.property.unitId ? ` (${m.property.unitId})` : null,
-              el('span', { class: 'muted', text: `score ${m.score}` }),
-              badge(m.decision),
-            ]),
-            reasonsTable(m.reasons),
+  const hasComparisons = item.comparisons.length > 0;
+  const comparisons = hasComparisons
+    ? item.comparisons.map((m) =>
+        el('div', { class: 'comparison' }, [
+          el('h4', {}, [
+            `${m.property.id} · ${TYPE_LABELS[m.property.type] ?? m.property.type} · ${m.property.address}`,
+            m.property.unitId ? ` (${m.property.unitId})` : null,
+            el('span', { class: 'muted', text: `score ${m.score}` }),
+            badge(m.decision),
+            el('span', { class: 'muted', text: `registrado por: ${relationshipLabel(m.property.registeredBy)}` }),
           ]),
-        )
-      : [el('p', { class: 'muted', text: 'Sin coincidencias en el catálogo.' })];
+          reasonsTable(m.reasons),
+        ]),
+      )
+    : [el('p', { class: 'muted', text: 'Sin coincidencias en el catálogo.' })];
 
   return el('article', { class: 'card', 'data-case': item.id }, [
     el('div', { class: 'case-head' }, [
@@ -362,13 +480,18 @@ function renderCase(item) {
       el('li', {}, ['Decisión: ', badge(item.decision)]),
       el('li', {}, ['Respuesta del owner: ', el('strong', { text: describeOwnerAnswer(item.ownerAnswer) })]),
     ]),
+    el('div', { class: 'authority' }, [
+      el('p', {}, ['Relación: ', el('strong', { class: 'case-authority', text: describeAuthority(item) })]),
+      el('p', { class: 'case-document', text: `Documento del nuevo registro: ${c.authorityDocument}` }),
+    ]),
     ...comparisons,
     el('div', { class: 'actions' }, [
       el('button', {
         type: 'button',
         class: 'btn small',
-        text: 'Es duplicado',
-        onclick: () => setStatus(item.id, 'confirmed-duplicate'),
+        text: 'Vincular al inmueble existente',
+        disabled: !hasComparisons,
+        onclick: () => setStatus(item.id, 'linked'),
       }),
       el('button', {
         type: 'button',
@@ -381,14 +504,12 @@ function renderCase(item) {
 }
 
 function renderQueue() {
-  document.getElementById('queue-count').textContent = String(state.queue.length);
   const queue = document.getElementById('queue');
   queue.replaceChildren(
     ...(state.queue.length > 0
       ? state.queue.map(renderCase)
-      : [el('div', { class: 'card empty', text: 'Todavía no hay casos. Registra un inmueble para verlo aquí.' })]),
+      : [el('div', { class: 'card empty', text: 'Todavía no hay casos. Entra como owner y registra un inmueble.' })]),
   );
 }
 
-renderNotice();
-renderQueue();
+setRole(null);

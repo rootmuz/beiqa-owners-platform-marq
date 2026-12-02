@@ -32,10 +32,19 @@ python -m http.server    # Windows
 
 Y abre http://localhost:8000/prototype/
 
-Vistas:
-- **Alta de inmueble (owner):** formulario con los campos de las reglas. Los botones "Cargar ejemplo" llenan cuatro escenarios: duplicado probable, revisión, nuevo y otro piso del mismo edificio.
-- **¿Es este tu inmueble?:** si hay coincidencias `probable_duplicate` o `review`, las muestra sin datos del otro owner (tipo, calle y colonia, superficie) con "Sí, es este" / "No, es otro". Si no hay, confirma el alta como nuevo.
-- **Revisor interno:** cola en memoria con cada caso enviado: score, decisión, tabla de razones (señal, puntos, texto) por coincidencia y la respuesta del owner. "Es duplicado" / "Es distinto" solo cambian el estado en pantalla.
+Flujo (inicio → owner → asesor):
+- **Inicio:** inicio de sesión simulado con "Entrar como owner" o "Entrar como asesor BEIQA" (en producción: Clerk con organizaciones, D-004). Cada rol ve solo su vista y ambas tienen "Cerrar sesión". La cola de revisión sigue en memoria al cambiar de rol.
+- **Owner · Plataforma de owners:** alta de inmueble con los campos de las reglas, más dos campos obligatorios: "Tu relación con este inmueble" (propietario directo, administradora o FIBRA, broker con mandato) y "Documento que lo acredita" (solo texto; el ejemplo cambia según la relación). Si falta alguno, se marca el error junto al campo y no se registra. Después de registrar, en el mismo flujo aparece "¿Es este tu inmueble?" con las coincidencias `probable_duplicate` o `review`, sin datos del otro owner (tipo, calle y colonia, superficie), y los botones "Sí, es este" / "No, es otro". Si no hay coincidencias, confirma el alta. El owner nunca ve términos internos (decisión ni score).
+- **Asesor · App interna · Revisor:** cola con cada caso enviado: score, decisión, tabla de razones (señal, puntos, texto) por coincidencia, respuesta del owner, relación y documento del nuevo registro y relación de quien registró el existente (por ejemplo, "Nuevo: Broker con mandato · Existente: Administradora o FIBRA"). La relación no suma puntos; informa la decisión de autoridad (D-002, D-007). "Vincular al inmueble existente" / "Es distinto" solo cambian el estado en pantalla.
+
+Barra de demo: en la vista owner, una franja arriba marcada "Demo · no es parte del producto" llena el formulario (incluidos relación y documento ficticio) con cuatro situaciones:
+
+| Botón | Relación | Decisión esperada |
+|---|---|---|
+| Oficina ya registrada | Broker con mandato (el existente lo registró una FIBRA) | `probable_duplicate` |
+| Mismo edificio, sin número de piso | Propietario directo | `review` |
+| Inmueble nuevo | Administradora o FIBRA | `new` |
+| Otro piso del mismo edificio | Propietario directo | `distinct` |
 
 El prototipo importa las mismas reglas que corren las pruebas (`src/matching/index.js`); no tiene backend, build ni dependencias. Los datos de `prototype/data.js` son ficticios.
 

@@ -1,10 +1,13 @@
-// Datos ficticios para la demo: todo es inventado (nombres, RFC, teléfonos, correos y precios).
-// Usa los mismos campos que tests/matching.test.js; "id" y "neighborhood" solo sirven para mostrar.
+// Datos ficticios para la demo: todo es inventado (nombres, RFC, teléfonos, correos, documentos y precios).
+// Usa los mismos campos que tests/matching.test.js. "id", "neighborhood", "registeredBy" y
+// "authorityDocument" solo sirven para mostrar: las reglas de coincidencia los ignoran.
+// registeredBy: relación de quien registró el inmueble (direct_owner, manager o broker).
 
 // Catálogo de inmuebles ya registrados en CDMX.
 export const CATALOG = [
   {
     id: 'P-101',
+    registeredBy: 'manager',
     type: 'office',
     address: 'Av. Paseo de la Reforma 250',
     neighborhood: 'Juárez',
@@ -19,6 +22,7 @@ export const CATALOG = [
   },
   {
     id: 'P-102',
+    registeredBy: 'manager',
     type: 'office',
     address: 'Av. Paseo de la Reforma 250',
     neighborhood: 'Juárez',
@@ -33,6 +37,7 @@ export const CATALOG = [
   },
   {
     id: 'P-103',
+    registeredBy: 'direct_owner',
     type: 'warehouse',
     address: 'Calle Poniente 140 No. 650',
     neighborhood: 'Industrial Vallejo',
@@ -46,6 +51,7 @@ export const CATALOG = [
   },
   {
     id: 'P-104',
+    registeredBy: 'direct_owner',
     type: 'apartment',
     address: 'Calle Colima 180',
     neighborhood: 'Roma Norte',
@@ -60,6 +66,7 @@ export const CATALOG = [
   },
   {
     id: 'P-105',
+    registeredBy: 'broker',
     type: 'house',
     address: 'Calle Amores 1420',
     neighborhood: 'Del Valle',
@@ -73,6 +80,7 @@ export const CATALOG = [
   },
   {
     id: 'P-106',
+    registeredBy: 'manager',
     type: 'retail',
     address: 'Av. Tamaulipas 66',
     neighborhood: 'Condesa',
@@ -87,6 +95,7 @@ export const CATALOG = [
   },
   {
     id: 'P-107',
+    registeredBy: 'broker',
     type: 'office',
     address: 'Calle Homero 1500',
     neighborhood: 'Polanco',
@@ -101,6 +110,7 @@ export const CATALOG = [
   },
   {
     id: 'P-108',
+    registeredBy: 'direct_owner',
     type: 'apartment',
     address: 'Av. Vasco de Quiroga 3800',
     neighborhood: 'Santa Fe',
@@ -115,14 +125,17 @@ export const CATALOG = [
   },
 ];
 
-// Escenarios para el botón "Cargar ejemplo"; "expected" es la decisión que debe salir.
+// Escenarios de la barra de demo. El botón muestra la situación; "expected" es la decisión
+// interna que deben dar las reglas (solo para verificar, nunca se muestra al owner).
 export const EXAMPLES = [
   {
-    key: 'duplicate',
-    label: 'Duplicado probable',
+    key: 'registered-office',
+    label: 'Oficina ya registrada',
     expected: 'probable_duplicate',
-    // Mismo piso que P-101, dirección escrita con "Avenida" y el mismo teléfono con +52.
+    // Un broker registra el piso 3 de Reforma 250, que ya registró una FIBRA (P-101).
     property: {
+      registeredBy: 'broker',
+      authorityDocument: 'Carta de mandato de Oficinas Ficticias, vigente al 31/12/2027',
       type: 'office',
       address: 'Avenida Paseo de la Reforma 250',
       neighborhood: 'Juárez',
@@ -137,30 +150,34 @@ export const EXAMPLES = [
     },
   },
   {
-    key: 'review',
-    label: 'Revisión',
+    key: 'same-building-no-floor',
+    label: 'Mismo edificio, sin número de piso',
     expected: 'review',
-    // Misma bodega que P-103 con otro owner: coincide en ubicación, dirección, superficie y precio.
+    // Misma ubicación que P-101 y P-102, pero sin piso: la regla extra pide revisión humana.
     property: {
-      type: 'warehouse',
-      address: 'Calle Poniente 140 No. 650',
-      neighborhood: 'Industrial Vallejo',
-      lat: 19.4902,
-      lng: -99.1521,
+      registeredBy: 'direct_owner',
+      authorityDocument: 'Boleta predial 2026, cuenta 000-000-00-000 (ficticia)',
+      type: 'office',
+      address: 'Av. Paseo de la Reforma 250',
+      neighborhood: 'Juárez',
+      lat: 19.427,
+      lng: -99.1676,
       locationPrecision: 'exact',
       unitId: '',
-      areaM2: 1150,
-      priceMonthly: 92000,
+      areaM2: 250,
+      priceMonthly: 110000,
       currency: 'MXN',
-      owner: { rfc: 'COR010203HJ8', phone: '55 5800 0808', email: 'corredor.norte@gmail.com' },
+      owner: { rfc: 'MIED800202EF2', phone: '55 6100 1111', email: 'oficina.reforma@gmail.com' },
     },
   },
   {
-    key: 'new',
-    label: 'Nuevo',
+    key: 'new-property',
+    label: 'Inmueble nuevo',
     expected: 'new',
     // Casa en Coyoacán: no hay nada parecido en el catálogo.
     property: {
+      registeredBy: 'manager',
+      authorityDocument: 'Contrato de administración con FIBRA Ficticia, 2025–2030',
       type: 'house',
       address: 'Calle Francisco Sosa 310',
       neighborhood: 'Coyoacán',
@@ -176,10 +193,12 @@ export const EXAMPLES = [
   },
   {
     key: 'other-floor',
-    label: 'Otro piso',
+    label: 'Otro piso del mismo edificio',
     expected: 'distinct',
     // Mismo edificio que P-101 y P-102, pero el piso 7.
     property: {
+      registeredBy: 'direct_owner',
+      authorityDocument: 'Escritura pública 12345 ante notario 99 de CDMX (ficticia)',
       type: 'office',
       address: 'Av. Paseo de la Reforma 250',
       neighborhood: 'Juárez',
