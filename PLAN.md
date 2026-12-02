@@ -1,7 +1,7 @@
 # Plan de trabajo (Work plan)
 
 ## 1. Base del repo
-- [ ] README, PLAN.md, DECISIONS.md y .gitignore
+- [x] README, PLAN.md, DECISIONS.md y .gitignore
 
 ## 2. Documento técnico (Design document)
 - [ ] Arquitectura y stack
