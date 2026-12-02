@@ -9,7 +9,7 @@
 
 ## 3. Construcción
 - [x] Instrucciones para agentes de IA (AGENTS.md)
-- [ ] Reglas de coincidencia (matching rules) en JavaScript
+- [x] Reglas de coincidencia (matching rules) en JavaScript
 - [ ] Pruebas de las reglas con casos difíciles (Vitest)
 - [ ] Integración continua (CI): workflow que corre las pruebas en cada PR
 - [ ] Plantilla de PR, CODEOWNERS y protección de main
