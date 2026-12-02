@@ -20,6 +20,8 @@ export const MATCHING_CONFIG = Object.freeze({
   }),
   owner: Object.freeze({
     points: 15,
+    // Número nacional en México; quita +52 y prefijos viejos.
+    phoneDigits: 10,
     // Dominios de correo públicos: compartirlos no indica el mismo owner.
     publicEmailDomains: Object.freeze([
       'gmail.com',

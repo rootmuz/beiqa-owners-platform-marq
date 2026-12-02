@@ -21,7 +21,10 @@ const normalizeUnitId = (value) =>
   isPresent(value) ? value.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '') : '';
 
 const normalizeRfc = (value) => (isPresent(value) ? value.toUpperCase().replace(/[^A-Z0-9&Ñ]/g, '') : '');
-const phoneDigits = (value) => (isPresent(value) ? value.replace(/\D/g, '') : '');
+const phoneDigits = (value) => {
+  const digits = isPresent(value) ? value.replace(/\D/g, '') : '';
+  return digits.length >= C.owner.phoneDigits ? digits.slice(-C.owner.phoneDigits) : '';
+};
 const emailDomain = (value) => {
   if (!isPresent(value) || !value.includes('@')) return '';
   return value.trim().toLowerCase().split('@').pop();
