@@ -1,0 +1,23 @@
+# Dueños del código: GitHub pide su revisión en los PR que tocan estas rutas.
+# En este repo el líder es @rootmuz; en un equipo real serían equipos de GitHub
+# (por ejemplo @beiqa/tech-leads).
+# En CODEOWNERS gana la última regla que coincide.
+
+# Regla por defecto: todo el repositorio.
+*               @rootmuz
+
+# Reglas de coincidencia de inmuebles.
+/src/matching/  @rootmuz
+
+# Pruebas.
+/tests/         @rootmuz
+
+# Configuración de GitHub (workflows, CODEOWNERS, plantillas).
+/.github/       @rootmuz
+
+# Decisiones de arquitectura.
+/DECISIONS.md   @rootmuz
+
+# Reglas para agentes de IA.
+/AGENTS.md      @rootmuz
+/CLAUDE.md      @rootmuz
