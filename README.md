@@ -8,7 +8,15 @@ Pendiente.
 
 ## Cómo correr las pruebas (Running tests)
 
-Pendiente.
+```bash
+npm install
+npm test
+```
+
+Casos difíciles cubiertos en `tests/matching.test.js`:
+- Otra unidad del mismo edificio: "Piso 3" vs "Piso 5" → `distinct`.
+- Misma ubicación y solo uno tiene identificador de unidad → `review` aunque el score sea menor a 60.
+- Limitación conocida: la misma dirección escrita distinto ("Av. Reforma 222" vs "Avenida Paseo de la Reforma 222") no suma puntos por dirección; con el mismo RFC queda en `review`, sin owner queda como `new`.
 
 ## Cómo ver el prototipo (Prototype)
 
