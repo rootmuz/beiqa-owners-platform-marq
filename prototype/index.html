@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BEIQA · Prototipo de alta de inmuebles</title>
+  <link rel="icon" href="data:,">
+  <style>
+    /* Paleta sobria: tinta, gris y un acento; colores semánticos solo para decisiones. */
+    :root {
+      --ink: #1d2433;
+      --muted: #5b6475;
+      --line: #dde1e8;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --accent: #2f5bd3;
+      --accent-ink: #ffffff;
+      --dup: #b42318;
+      --dup-bg: #fdecea;
+      --review: #9a5b00;
+      --review-bg: #fff4e0;
+      --new: #1b7a3d;
+      --new-bg: #e6f4ea;
+      --distinct: #475467;
+      --distinct-bg: #eef0f3;
+      --radius: 8px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+    }
+    header { background: var(--card); border-bottom: 1px solid var(--line); }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    header .wrap { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding-top: 16px; }
+    h1 { font-size: 18px; margin: 0; }
+    header p { margin: 0; color: var(--muted); font-size: 13px; }
+    h2 { font-size: 20px; margin: 0 0 4px; }
+    h3 { font-size: 16px; margin: 0; }
+    .lead { color: var(--muted); margin: 0 0 20px; }
+    main.wrap { padding-top: 24px; padding-bottom: 48px; }
+
+    /* Aviso cuando se abre con file:// */
+    .file-warning {
+      background: var(--review-bg);
+      color: var(--review);
+      border-bottom: 1px solid #f1d39b;
+      padding: 12px 20px;
+      font-weight: 600;
+    }
+    .file-mode header, .file-mode main { display: none; }
+
+    /* Pestañas */
+    nav[role="tablist"] { display: flex; gap: 4px; margin-top: 12px; overflow-x: auto; }
+    nav button {
+      border: 0;
+      border-bottom: 3px solid transparent;
+      background: none;
+      padding: 10px 12px;
+      font: inherit;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+    .count {
+      display: inline-block;
+      min-width: 20px;
+      padding: 0 6px;
+      margin-left: 4px;
+      border-radius: 10px;
+      background: var(--distinct-bg);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    /* Tarjetas y formulario */
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+    .card + .card { margin-top: 16px; }
+    .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+    .examples span { color: var(--muted); font-size: 13px; }
+    fieldset { border: 0; padding: 0; margin: 0 0 20px; }
+    legend { font-weight: 600; margin-bottom: 8px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px 16px; }
+    .grid .wide { grid-column: 1 / -1; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+    input, select {
+      font: inherit;
+      color: var(--ink);
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: #fff;
+    }
+    input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .hint { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+
+    button.btn {
+      font: inherit;
+      padding: 8px 14px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: #fff;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    button.btn:hover { border-color: var(--muted); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    button.primary:hover { filter: brightness(1.08); }
+    button.small { padding: 4px 10px; font-size: 13px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+
+    /* Aviso al owner */
+    .match { display: flex; gap: 16px; align-items: center; }
+    .match + .match { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+    .match svg { flex: none; width: 48px; height: 48px; color: var(--muted); }
+    .match .info { flex: 1; }
+    .match .info p { margin: 2px 0 0; color: var(--muted); }
+    .notice { border-left: 4px solid var(--accent); }
+    .notice.ok { border-left-color: var(--new); }
+    .notice.warn { border-left-color: var(--review); }
+
+    /* Decisiones */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge.probable_duplicate { color: var(--dup); background: var(--dup-bg); }
+    .badge.review { color: var(--review); background: var(--review-bg); }
+    .badge.new { color: var(--new); background: var(--new-bg); }
+    .badge.distinct, .badge.pending { color: var(--distinct); background: var(--distinct-bg); }
+    .badge.confirmed-duplicate { color: #fff; background: var(--dup); }
+    .badge.confirmed-distinct { color: #fff; background: var(--distinct); }
+
+    /* Cola del revisor */
+    .case-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center; }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 10px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 13px; }
+    .meta strong { color: var(--ink); font-weight: 600; }
+    .comparison { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .comparison h4 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    td.points, th.points { text-align: right; width: 64px; font-variant-numeric: tabular-nums; }
+    td.signal { width: 110px; }
+    .empty { color: var(--muted); text-align: center; padding: 32px; }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <!-- Aviso visible solo si se abre como archivo: los ES modules no cargan con file:// -->
+  <div id="file-warning" class="file-warning" hidden>
+    Abre el prototipo en <a href="https://rootmuz.github.io/beiqa-owners-platform-marq/prototype/">https://rootmuz.github.io/beiqa-owners-platform-marq/prototype/</a> o en local con:
+    python3 -m http.server (macOS/Linux) o python -m http.server (Windows) (desde la raíz del repo) y http://localhost:8000/prototype/
+  </div>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('file-warning').hidden = false;
+      // Oculta la app completa: sin servidor no funciona y solo queda el aviso.
+      document.documentElement.classList.add('file-mode');
+    }
+  </script>
+
+  <header>
+    <div class="wrap">
+      <h1>BEIQA · Plataforma de owners</h1>
+      <p>Prototipo con datos ficticios · usa las mismas reglas que las pruebas (src/matching)</p>
+      <nav role="tablist" aria-label="Vistas del prototipo">
+        <button role="tab" id="tab-register" aria-controls="view-register" aria-selected="true">1. Alta de inmueble</button>
+        <button role="tab" id="tab-notice" aria-controls="view-notice" aria-selected="false">2. ¿Es este tu inmueble?</button>
+        <button role="tab" id="tab-review" aria-controls="view-review" aria-selected="false">3. Revisor interno <span class="count" id="queue-count">0</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Vista 1: alta de inmueble por el owner -->
+    <section id="view-register" role="tabpanel" aria-labelledby="tab-register">
+      <h2>Alta de inmueble</h2>
+      <p class="lead">Registra tu inmueble. Antes de publicarlo revisamos si ya existe en el catálogo.</p>
+      <div class="card">
+        <div class="examples" id="examples">
+          <span>Cargar ejemplo:</span>
+        </div>
+        <form id="register-form" novalidate>
+          <fieldset>
+            <legend>Inmueble</legend>
+            <div class="grid">
+              <label>Tipo
+                <select name="type" required>
+                  <option value="office">Oficina</option>
+                  <option value="warehouse">Bodega</option>
+                  <option value="retail">Local comercial</option>
+                  <option value="apartment">Departamento</option>
+                  <option value="house">Casa</option>
+                </select>
+              </label>
+              <label class="wide">Dirección
+                <input name="address" placeholder="Ej. Av. Paseo de la Reforma 250" required>
+              </label>
+              <label>Colonia
+                <input name="neighborhood" placeholder="Ej. Juárez">
+              </label>
+              <label>Unidad (piso, local, depto)
+                <input name="unitId" placeholder="Ej. Piso 3">
+              </label>
+              <label>Latitud
+                <input name="lat" type="number" step="any" placeholder="19.427">
+              </label>
+              <label>Longitud
+                <input name="lng" type="number" step="any" placeholder="-99.1676">
+              </label>
+              <label>Precisión de la ubicación
+                <select name="locationPrecision">
+                  <option value="exact">Exacta</option>
+                  <option value="approximate">Aproximada</option>
+                </select>
+              </label>
+              <label>Superficie (m²)
+                <input name="areaM2" type="number" min="0" step="any">
+              </label>
+              <label>Renta mensual
+                <input name="priceMonthly" type="number" min="0" step="any">
+              </label>
+              <label>Moneda
+                <select name="currency">
+                  <option value="MXN">MXN</option>
+                  <option value="USD">USD</option>
+                </select>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Datos del owner</legend>
+            <div class="grid">
+              <label>RFC
+                <input name="rfc" autocomplete="off">
+              </label>
+              <label>Teléfono
+                <input name="phone" type="tel" autocomplete="off">
+              </label>
+              <label>Correo
+                <input name="email" type="email" autocomplete="off">
+              </label>
+            </div>
+            <p class="hint">Estos datos no se muestran a otros owners.</p>
+          </fieldset>
+          <div class="actions">
+            <button type="submit" class="btn primary">Registrar inmueble</button>
+            <button type="reset" class="btn">Limpiar</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Vista 2: aviso al owner -->
+    <section id="view-notice" role="tabpanel" aria-labelledby="tab-notice" hidden>
+      <h2>¿Es este tu inmueble?</h2>
+      <p class="lead">Mostramos solo datos generales; nunca los datos de otro owner.</p>
+      <div id="notice-body"></div>
+    </section>
+
+    <!-- Vista 3: cola del revisor interno -->
+    <section id="view-review" role="tabpanel" aria-labelledby="tab-review" hidden>
+      <h2>Revisor interno</h2>
+      <p class="lead">Cada caso enviado, con su score, decisión y razones. La cola vive en memoria: se pierde al recargar.</p>
+      <div id="queue"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
