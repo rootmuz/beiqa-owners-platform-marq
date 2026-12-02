@@ -4,7 +4,7 @@
 - [x] README, PLAN.md, DECISIONS.md y .gitignore
 
 ## 2. Documento técnico (Design document)
-- [ ] Arquitectura y stack
+- [x] Arquitectura y stack
 - [ ] Flujos clave
 
 ## 3. Construcción
