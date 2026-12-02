@@ -16,8 +16,8 @@
 - [x] Pruebas de las reglas con casos difíciles (Vitest)
 - [x] Integración continua (CI): workflow que corre las pruebas en cada PR
 - [x] Plantilla de PR, CODEOWNERS y protección de main
-- [ ] Prototipo HTML: alta de inmueble, aviso de posible duplicado y vista del revisor
-- [ ] Pull request (PR) con descripción de equipo real
+- [x] Prototipo HTML: alta de inmueble, aviso de posible duplicado y vista del revisor
+- [x] Pull request (PR) con descripción de equipo real
 
 ## 4. Entrega
 
