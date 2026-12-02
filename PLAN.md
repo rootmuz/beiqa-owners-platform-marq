@@ -11,7 +11,7 @@
 - [x] Instrucciones para agentes de IA (AGENTS.md)
 - [x] Reglas de coincidencia (matching rules) en JavaScript
 - [x] Pruebas de las reglas con casos difíciles (Vitest)
-- [ ] Integración continua (CI): workflow que corre las pruebas en cada PR
+- [x] Integración continua (CI): workflow que corre las pruebas en cada PR
 - [ ] Plantilla de PR, CODEOWNERS y protección de main
 - [ ] Prototipo HTML: alta de inmueble, aviso de posible duplicado y vista del revisor
 - [ ] Pull request (PR) con descripción de equipo real
