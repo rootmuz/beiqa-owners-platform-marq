@@ -22,6 +22,6 @@
 
 ## 4. Entrega
 
-- [ ] Documento técnico en PDF con diagramas (A a F)
-- [ ] Uso de IA: herramientas, para qué y qué decidí o corregí
+- [x] Documento técnico en PDF con diagramas (A a F)
+- [x] Uso de IA: herramientas, para qué y qué decidí o corregí
 - [ ] Revisión final y envío

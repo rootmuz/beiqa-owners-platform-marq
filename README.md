@@ -4,7 +4,15 @@ Caso práctico para el puesto de Full Stack con IA.
 
 ## Contenido del repo (Repository map)
 
-Pendiente.
+| Ruta | Qué es |
+|---|---|
+| `docs/` | Documento técnico en PDF y Markdown (A–F, Uso de IA, anexos) |
+| `src/matching/` | Reglas de coincidencia; pesos y umbrales en `config.js` |
+| `tests/` | Pruebas con Vitest, incluidos casos difíciles |
+| `prototype/` | Prototipo HTML sin backend que usa las mismas reglas |
+| `.github/` | CI, plantilla de PR y CODEOWNERS |
+| `AGENTS.md`, `CLAUDE.md` | Instrucciones para agentes de IA |
+| `DECISIONS.md` · `PLAN.md` | Registro de decisiones y plan de trabajo |
 
 ## Cómo correr las pruebas (Running tests)
 
@@ -50,8 +58,11 @@ El prototipo importa las mismas reglas que corren las pruebas (`src/matching/ind
 
 ## Documento técnico (Design document)
 
-Pendiente.
+[PDF](docs/design-document.pdf) · [Markdown](docs/design-document.md)
 
 ## Uso de IA (AI usage)
 
-Pendiente.
+- Claude Code implementó en el repo con especificaciones y criterios de aceptación; Claude (chat) propuso opciones con sus trade-offs, redactó el documento conmigo y validó cada commit. Codex o ChatGPT cumplirían el mismo papel.
+- Todo entró por PR con CI y plantilla (#1 a #4); el agente se detenía antes del commit para mi revisión.
+- Las decisiones fueron mías: reglas y umbrales, casos de prueba, protección de main, separación owner/asesor y autoridad por inmueble.
+- Detalle en la sección "Uso de IA" del documento técnico.
